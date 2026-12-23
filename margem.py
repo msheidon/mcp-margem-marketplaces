@@ -10,7 +10,7 @@ import json
 import math
 import os
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Iterable
 
 
 class ErroEntrada(ValueError):
@@ -63,15 +63,34 @@ def _numero(valor: Any, nome: str, minimo: float | None = 0.0) -> float:
     return valor
 
 
+def conferir_campos(dados: dict[str, Any], aceitos: Iterable[str], onde: str) -> None:
+    """Recusa campo desconhecido, para um nome errado não virar um cálculo errado.
+
+    Chaves que começam com "_" são tratadas como comentário.
+    """
+    aceitos = list(aceitos)
+    for campo in dados:
+        if campo in aceitos or campo.startswith("_"):
+            continue
+        raise ErroEntrada(
+            f"Campo desconhecido em {onde}: '{campo}'. Campos aceitos: {', '.join(aceitos) or 'nenhum'}."
+        )
+
+
 def _r(valor: float) -> float:
     return round(valor, 2) + 0.0  # + 0.0 evita "-0.0"
 
 
 # ---------------------------------------------------------------- canais
 
+CAMPOS_CANAL = ("nome", "percentual", "custo_fixo", "faixas", "fonte", "verificado_em", "observacao")
+CAMPOS_FAIXA = ("ate", "percentual", "custo_fixo")
+
+
 def canal_de_dict(nome: str, dados: dict[str, Any]) -> Canal:
     if not isinstance(dados, dict):
         raise ErroEntrada(f"O canal '{nome}' precisa ser um objeto.")
+    conferir_campos(dados, CAMPOS_CANAL, f"canal '{nome}'")
     if "faixas" in dados:
         brutas = dados["faixas"]
         if not isinstance(brutas, list) or not brutas:
@@ -80,6 +99,7 @@ def canal_de_dict(nome: str, dados: dict[str, Any]) -> Canal:
         for i, f in enumerate(brutas):
             if not isinstance(f, dict):
                 raise ErroEntrada(f"Faixa {i + 1} do canal '{nome}' precisa ser um objeto.")
+            conferir_campos(f, CAMPOS_FAIXA, f"faixa {i + 1} do canal '{nome}'")
             ate = f.get("ate")
             faixas.append(
                 Faixa(

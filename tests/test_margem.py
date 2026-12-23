@@ -73,6 +73,13 @@ class CalculoTest(unittest.TestCase):
         with self.assertRaises(margem.ErroEntrada):
             margem.resolver_canal("nao_existe", {})
 
+    def test_campo_desconhecido_no_canal(self):
+        with self.assertRaisesRegex(margem.ErroEntrada, "'custo_fxo'.*aceitos:.*custo_fixo"):
+            margem.canal_de_dict("x", {"percentual": 10, "custo_fxo": 5})
+        with self.assertRaisesRegex(margem.ErroEntrada, "faixa 1"):
+            margem.canal_de_dict("x", {"faixas": [{"ate": None, "percentual": 10, "fixo": 5}]})
+        margem.canal_de_dict("x", {"_nota": "comentário", "percentual": 10})
+
     def test_arquivo_exemplo_carrega(self):
         canais = margem.carregar_canais(os.path.join(RAIZ, "taxas.exemplo.json"))
         self.assertIn("mercadolivre_classico", canais)
@@ -116,6 +123,26 @@ class ProtocoloTest(unittest.TestCase):
         self.assertTrue(por_id[4]["result"]["isError"])
         self.assertEqual(por_id[5]["error"]["code"], -32602)
         self.assertEqual(por_id[6]["error"]["code"], -32601)
+
+    def test_campo_desconhecido_e_recusado(self):
+        base = {"canal": {"percentual": 12}, "custo_produto": 52, "frete_vendedor": 18, "imposto_percentual": 6}
+        pedidos = [
+            ("preco_minimo", {**base, "margem_alvo": 30}),
+            ("preco_minimo", {**base, "margem_percentual": 30}),
+            ("calcular_margem", {**base, "preco_venda": 129.9, "frete": 18}),
+            ("comparar_canais", {"preco_venda": 100, "canais": [{"percentual": 12, "taxa": 1}], "custo_produto": 50}),
+            ("listar_canais", {"x": 1}),
+        ]
+        certo, *errados = self.conversar(
+            [{"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": n, "arguments": a}}
+             for i, (n, a) in enumerate(pedidos)]
+        )
+        self.assertEqual(certo["result"]["structuredContent"]["preco_minimo"], 134.62)
+        for r, campo in zip(errados, ("margem_percentual", "frete", "taxa", "x")):
+            with self.subTest(campo=campo):
+                self.assertTrue(r["result"]["isError"])
+                self.assertIn(f"'{campo}'", r["result"]["content"][0]["text"])
+        self.assertIn("margem_alvo", errados[0]["result"]["content"][0]["text"])
 
 
 if __name__ == "__main__":

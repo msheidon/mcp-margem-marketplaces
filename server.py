@@ -14,7 +14,7 @@ from typing import Any
 import margem
 
 NOME = "mcp-margem-marketplaces"
-VERSAO = "0.1.0"
+VERSAO = "0.1.1"
 VERSOES_PROTOCOLO = ["2025-06-18", "2025-03-26", "2024-11-05"]
 
 _CANAL = {
@@ -103,8 +103,13 @@ FERRAMENTAS = [
     },
 ]
 
+for _f in FERRAMENTAS:
+    _f["inputSchema"]["additionalProperties"] = False
+_ESQUEMAS = {f["name"]: f["inputSchema"] for f in FERRAMENTAS}
+
 
 def _executar(nome: str, args: dict[str, Any]) -> Any:
+    margem.conferir_campos(args, _ESQUEMAS[nome]["properties"], f"'{nome}'")
     canais = margem.carregar_canais()
     if nome == "listar_canais":
         return {
