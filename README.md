@@ -1,5 +1,7 @@
 # mcp-margem-marketplaces
 
+> **Este projeto mudou de endereço.** O servidor agora faz parte do [gestor-marketplace](https://github.com/msheidon/gestor-marketplace), que também analisa relatórios de vendas. Este repositório não recebe mais atualizações.
+
 Servidor MCP que mostra quanto sobra de verdade em cada venda no Mercado Livre, na Shopee ou em qualquer marketplace: tarifa, frete, imposto, anúncios e custo do produto, num só cálculo. Funciona com o Claude e com qualquer cliente MCP.
 
 - **Sem dependências:** só Python 3.10+, nada para instalar.
